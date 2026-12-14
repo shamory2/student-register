@@ -1,13 +1,20 @@
 CREATE TABLE IF NOT EXISTS requests (
-  id         TEXT PRIMARY KEY,
-  full_name  TEXT NOT NULL,
-  birth_date TEXT NOT NULL,
-  department TEXT NOT NULL,
-  stage      TEXT NOT NULL,
-  phone      TEXT,
-  status     TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'accepted', 'rejected')),
-  created_at TEXT NOT NULL,
-  UNIQUE (full_name, birth_date, department, stage)
+  id           TEXT PRIMARY KEY,
+  full_name    TEXT NOT NULL,
+  birth_date   TEXT NOT NULL,
+  department   TEXT NOT NULL,
+  stage        TEXT NOT NULL,
+  phone        TEXT,
+  status       TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'accepted', 'rejected')),
+  created_at   TEXT NOT NULL,
+  identity     TEXT NOT NULL UNIQUE, -- الاسم الموحّد + المواليد: تسجيل واحد لكل طالب
+  edit_code    TEXT NOT NULL UNIQUE,
+  pending_edit TEXT,                 -- تعديل ينتظر موافقة المدير (JSON)
+  edit_state   TEXT CHECK (edit_state IN ('pending', 'approved', 'rejected'))
+);
+
+CREATE TABLE IF NOT EXISTS departments (
+  name TEXT PRIMARY KEY
 );
 
 -- department فارغ = مدير عام يرى كل الأقسام

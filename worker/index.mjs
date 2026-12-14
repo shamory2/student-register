@@ -1,10 +1,10 @@
 // الخادم الوحيد الذي يصل إلى قاعدة البيانات (Cloudflare Worker + D1)
-import "../js/config.js"; // الأقسام والمراحل من مكان واحد
+import "../js/config.js"; // المراحل من مكان واحد
 
-const { departments, stages } = globalThis.APP_CONFIG;
+const { stages } = globalThis.APP_CONFIG;
 const STATUSES = ["new", "accepted", "rejected"];
 const SESSION_HOURS = 8;
-const LIMITS = { submit: 1000, login: 10 }; // لكل عنوان IP في الساعة
+const LIMITS = { submit: 1000, login: 10, edit: 500 }; // لكل عنوان IP في الساعة
 
 const now = () => Math.floor(Date.now() / 1000);
 const hex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -35,11 +35,23 @@ async function readJson(request) {
   throw new HttpError(400, "طلب غير صالح");
 }
 
-function validate(data) {
-  const text = (v) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
+const clean = (v) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
+
+// توحيد كتابة الاسم حتى لا يسجّل الطالب مرتين بهمزة أو مسافة مختلفة
+const identity = (r) => r.full_name.normalize("NFKC").replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+  .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, "") + "|" + r.birth_date;
+
+// رمز التعديل بدون الحروف المتشابهة
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const newCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => CODE_CHARS[b % CODE_CHARS.length]).join("");
+
+const departmentNames = async (db) =>
+  (await db.prepare("SELECT name FROM departments ORDER BY rowid").all()).results.map((d) => d.name);
+
+function validate(data, departments) {
   const row = {
-    full_name: text(data.full_name), birth_date: text(data.birth_date),
-    department: text(data.department), stage: text(data.stage), phone: text(data.phone) || null,
+    full_name: clean(data.full_name), birth_date: clean(data.birth_date),
+    department: clean(data.department), stage: clean(data.stage), phone: clean(data.phone) || null,
   };
   const date = new Date(row.birth_date + "T00:00:00Z");
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(row.birth_date) && !isNaN(date) &&
@@ -68,14 +80,36 @@ async function route(request, env) {
   const method = request.method;
   const db = env.DB;
 
+  if (method === "GET" && pathname === "/api/options") {
+    return [200, { departments: await departmentNames(db), stages }];
+  }
+
   if (method === "POST" && pathname === "/api/requests") {
     await limit(env, request, "submit");
-    const r = validate(await readJson(request));
-    // التكرار يُتجاهل بصمت حتى لا يُعرف إن كان شخص ما مسجلاً
-    await db.prepare(
-      "INSERT OR IGNORE INTO requests (id, full_name, birth_date, department, stage, phone, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    ).bind(crypto.randomUUID(), r.full_name, r.birth_date, r.department, r.stage, r.phone, new Date().toISOString()).run();
-    return [201, { ok: true }];
+    const r = validate(await readJson(request), await departmentNames(db));
+    const code = newCode();
+    const done = await db.prepare(
+      "INSERT OR IGNORE INTO requests (id, full_name, birth_date, department, stage, phone, created_at, identity, edit_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind(crypto.randomUUID(), r.full_name, r.birth_date, r.department, r.stage, r.phone, new Date().toISOString(), identity(r), code).run();
+    if (!done.meta.changes) throw new HttpError(409, "أنت مسجّل مسبقاً. للتعديل استعمل رمز التعديل أو راجع الإدارة.");
+    return [201, { code }];
+  }
+
+  // الطالب يرى بياناته ويطلب تعديلها برمزه فقط
+  if (method === "POST" && (pathname === "/api/edit/lookup" || pathname === "/api/edit")) {
+    await limit(env, request, "edit");
+    const data = await readJson(request);
+    const code = clean(data.code).toUpperCase();
+    const row = await db.prepare(
+      "SELECT id, full_name, birth_date, department, stage, phone, status, edit_state FROM requests WHERE edit_code = ?",
+    ).bind(code).first();
+    if (!row) throw new HttpError(404, "رمز التعديل غير صحيح");
+    const { id, ...current } = row;
+    if (pathname === "/api/edit/lookup") return [200, current];
+    const next = validate(data, await departmentNames(db));
+    await db.prepare("UPDATE requests SET pending_edit = ?, edit_state = 'pending' WHERE id = ?")
+      .bind(JSON.stringify(next), id).run();
+    return [200, { ok: true }];
   }
 
   if (method === "POST" && pathname === "/api/login") {
@@ -100,6 +134,40 @@ async function route(request, env) {
 
   if (method === "POST" && pathname === "/api/logout") {
     await db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(admin.token_hash).run();
+    return [200, { ok: true }];
+  }
+
+  if (method === "GET" && pathname === "/api/me") return [200, { head: scope === null }];
+
+  if (pathname === "/api/departments" && (method === "POST" || method === "DELETE")) {
+    if (scope !== null) throw new HttpError(403, "الأقسام يعدّلها المدير العام فقط");
+    const name = clean((await readJson(request)).name);
+    if (name.length < 2 || name.length > 60 || /[<>\p{Cc}]/u.test(name)) throw new HttpError(400, "اسم القسم غير صالح");
+    await db.prepare(method === "POST" ? "INSERT OR IGNORE INTO departments (name) VALUES (?)" : "DELETE FROM departments WHERE name = ?")
+      .bind(name).run();
+    return [200, { departments: await departmentNames(db) }];
+  }
+
+  const editId = pathname.match(/^\/api\/requests\/([0-9a-f-]{36})\/edit$/)?.[1];
+  if (editId && method === "POST") {
+    const { approve } = await readJson(request);
+    const row = await db.prepare(
+      "SELECT pending_edit FROM requests WHERE id = ?1 AND pending_edit IS NOT NULL AND (?2 IS NULL OR department = ?2)",
+    ).bind(editId, scope).first();
+    if (!row) throw new HttpError(404, "لا يوجد طلب تعديل");
+    if (approve !== true) {
+      await db.prepare("UPDATE requests SET pending_edit = NULL, edit_state = 'rejected' WHERE id = ?").bind(editId).run();
+      return [200, { ok: true }];
+    }
+    const n = JSON.parse(row.pending_edit);
+    try {
+      await db.prepare(
+        "UPDATE requests SET full_name = ?, birth_date = ?, department = ?, stage = ?, phone = ?, identity = ?, pending_edit = NULL, edit_state = 'approved' WHERE id = ?",
+      ).bind(n.full_name, n.birth_date, n.department, n.stage, n.phone, identity(n), editId).run();
+    } catch (err) {
+      if (String(err.message).includes("UNIQUE")) throw new HttpError(409, "يوجد طالب آخر مسجّل بهذا الاسم والمواليد");
+      throw err;
+    }
     return [200, { ok: true }];
   }
 

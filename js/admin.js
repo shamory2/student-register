@@ -4,14 +4,11 @@
   const STATUS = { new: "جديد", accepted: "مقبول", rejected: "مرفوض" };
   let rows = [];
 
-  $("demo").hidden = !Store.demo;
-  $("credentials").hidden = Store.demo;
-  fillSelect($("department"), cfg.departments);
+  const FIELDS = { full_name: "الاسم", birth_date: "المواليد", department: "القسم", stage: "المرحلة", phone: "الهاتف" };
+  let head = false;
   fillSelect($("stage"), cfg.stages);
-  if (!Store.demo) {
-    $("login").username.required = true;
-    $("login").password.required = true;
-  }
+  $("login").username.required = true;
+  $("login").password.required = true;
 
   function show(id, message) {
     $(id).textContent = message;
@@ -22,7 +19,8 @@
     const q = $("search").value.trim();
     return rows.filter((r) =>
       (!q || r.full_name.includes(q) || (r.phone || "").includes(q)) &&
-      ["department", "stage", "status"].every((k) => !$(k).value || r[k] === $(k).value));
+      ["department", "stage"].every((k) => !$(k).value || r[k] === $(k).value) &&
+      (!$("status").value || ($("status").value === "edit" ? r.pending_edit : r.status === $("status").value)));
   }
 
   function element(tag, text, className) {
@@ -34,7 +32,7 @@
 
   function render() {
     const stats = [["الكل", rows.length], ...Object.entries(STATUS).map(([k, label]) =>
-      [label, rows.filter((r) => r.status === k).length])];
+      [label, rows.filter((r) => r.status === k).length]), ["طلبات تعديل", rows.filter((r) => r.pending_edit).length]];
     $("stats").replaceChildren(...stats.map(([label, n]) => {
       const box = element("div", undefined, "stat");
       box.append(element("strong", n), element("span", label));
@@ -43,10 +41,10 @@
 
     const list = filtered();
     $("empty").hidden = list.length > 0;
-    $("rows").replaceChildren(...list.map((r) => {
+    $("rows").replaceChildren(...list.flatMap((r) => {
       const tr = element("tr");
       for (const value of [r.full_name, r.birth_date, r.department, r.stage, r.phone || "—",
-        new Date(r.created_at).toLocaleDateString("en-CA")]) tr.append(element("td", value));
+        new Date(r.created_at).toLocaleDateString("en-CA"), r.edit_code]) tr.append(element("td", value));
 
       const select = element("select", undefined, "pill " + r.status);
       select.setAttribute("aria-label", "حالة " + r.full_name);
@@ -64,8 +62,42 @@
       a.append(select);
       b.append(del);
       tr.append(a, b);
-      return tr;
+      return r.pending_edit ? [tr, editRow(r)] : [tr];
     }));
+  }
+
+  // سطر يعرض ما يريد الطالب تغييره مع موافقة أو رفض
+  function editRow(r) {
+    const next = JSON.parse(r.pending_edit);
+    const changes = Object.entries(FIELDS).filter(([k]) => (r[k] || "") !== (next[k] || ""))
+      .map(([k, label]) => `${label}: ${r[k] || "—"} ← ${next[k] || "—"}`);
+    const tr = element("tr", undefined, "edit-row");
+    const td = element("td");
+    td.colSpan = 9;
+    td.append(element("span", "طلب تعديل — " + (changes.join("، ") || "بدون تغيير")));
+    for (const [label, approve] of [["موافقة", true], ["رفض", false]]) {
+      const button = element("button", label, approve ? "" : "danger");
+      button.type = "button";
+      button.addEventListener("click", () => act(() => Store.decideEdit(r.id, approve)));
+      td.append(button);
+    }
+    tr.append(td);
+    return tr;
+  }
+
+  function renderDepartments(names) {
+    fillSelect($("department"), names);
+    $("chips").replaceChildren(...names.map((name) => {
+      const chip = element("button", name + " ✕", "chip");
+      chip.type = "button";
+      chip.setAttribute("aria-label", "حذف قسم " + name);
+      chip.addEventListener("click", () => {
+        if (confirm("حذف قسم " + name + "؟ الطلبات المسجلة فيه تبقى."))
+          act(async () => renderDepartments((await Store.removeDepartment(name)).departments));
+      });
+      return chip;
+    }));
+    if (!names.length) $("chips").textContent = "لا توجد أقسام. أضف قسماً حتى يفتح التسجيل.";
   }
 
   function view() {
@@ -76,6 +108,9 @@
 
   async function load() {
     try {
+      head = (await Store.me()).head;
+      $("departments").hidden = !head;
+      renderDepartments((await Store.options()).departments);
       rows = await Store.list();
       render();
     } catch (err) {
@@ -109,6 +144,15 @@
     link.download = "students.csv";
     link.click();
     URL.revokeObjectURL(link.href);
+  });
+
+  $("departments").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const form = e.target;
+    act(async () => {
+      renderDepartments((await Store.addDepartment(form.elements.name.value)).departments);
+      form.reset();
+    });
   });
 
   $("login").addEventListener("submit", async (e) => {

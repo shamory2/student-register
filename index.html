@@ -11,15 +11,22 @@
 </head>
 <body>
   <main class="shell narrow">
-    <p id="demo" class="banner" hidden>وضع تجريبي: الطلبات تُحفظ في هذا المتصفح فقط ولا تصل إلى أحد.</p>
-
     <header class="hero">
       <span class="badge">🎓</span>
       <h1 id="title"></h1>
       <p id="subtitle"></p>
     </header>
 
+    <form id="lookup" class="card" hidden>
+      <label>رمز التعديل
+        <input name="code" required minlength="8" maxlength="8" autocomplete="off" autocapitalize="characters" dir="ltr" placeholder="XXXXXXXX">
+      </label>
+      <p id="lookupError" class="error" role="alert" hidden></p>
+      <button class="primary" type="submit">عرض بياناتي</button>
+    </form>
+
     <form id="form" class="card">
+      <p id="editState" class="banner" hidden></p>
       <label>الاسم الرباعي
         <input name="full_name" required minlength="6" maxlength="80" autocomplete="name" placeholder="اكتب اسمك الكامل">
       </label>
@@ -38,17 +45,25 @@
         <input name="phone" type="tel" inputmode="numeric" maxlength="15" pattern="\+?[0-9]{7,14}" placeholder="07XXXXXXXXX" dir="ltr">
       </label>
       <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <p class="note">تُستخدم بياناتك لغرض التسجيل فقط ولا يطّلع عليها غير الإدارة.</p>
+      <p class="note">تأكد من بياناتك: التسجيل لمرة واحدة، وأي تعديل بعده يحتاج موافقة المدير.</p>
       <p id="error" class="error" role="alert" hidden></p>
-      <button class="primary" type="submit">إرسال الطلب</button>
+      <button id="send" class="primary" type="submit">إرسال الطلب</button>
     </form>
 
     <section id="done" class="card center" hidden>
       <span class="check">✓</span>
-      <h2>تم استلام طلبك</h2>
-      <p>ستراجع الإدارة بياناتك.</p>
-      <button id="again" class="ghost" type="button">تسجيل طالب آخر</button>
+      <h2 id="doneTitle"></h2>
+      <p id="doneText"></p>
+      <div id="codeBox" hidden>
+        <p>رمز التعديل الخاص بك — صوّره أو اكتبه عندك:</p>
+        <p id="code" class="code" dir="ltr"></p>
+      </div>
     </section>
+
+    <p class="center links">
+      <button id="toEdit" class="ghost" type="button">تعديل بياناتي</button>
+      <button id="toNew" class="ghost" type="button" hidden>تسجيل طالب جديد</button>
+    </p>
   </main>
 
   <script src="js/config.js"></script>

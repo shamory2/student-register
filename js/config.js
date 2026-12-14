@@ -3,11 +3,9 @@ globalThis.APP_CONFIG = {
   title: "تسجيل الطلبة",
   subtitle: "املأ الاستمارة وسيصل طلبك إلى الإدارة مباشرة",
 
-  // رابط الـ Worker بعد نشره، مثل https://student-register.NAME.workers.dev
-  // اتركه فارغاً للوضع التجريبي.
+  // رابط الـ Worker
   apiUrl: "https://student-register.alshammareymoha.workers.dev",
 
-  // الأقسام والمراحل (بعد تعديلها أعد نشر الـ Worker)
-  departments: ["الحاسوب", "الكهرباء", "الإلكترونيك", "الميكانيك", "التبريد والتكييف"],
+  // المراحل (بعد تعديلها أعد نشر الـ Worker). الأقسام يضيفها المدير من لوحة الإدارة.
   stages: ["الأولى", "الثانية", "الثالثة"],
 };

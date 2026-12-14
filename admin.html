@@ -12,8 +12,6 @@
 </head>
 <body>
   <main class="shell">
-    <p id="demo" class="banner" hidden>وضع تجريبي: لا توجد حماية، والبيانات في هذا المتصفح فقط.</p>
-
     <form id="login" class="card narrow" hidden>
       <h1>لوحة الإدارة</h1>
       <div id="credentials">
@@ -40,6 +38,15 @@
 
       <div id="stats" class="stats"></div>
 
+      <form id="departments" class="card manage" hidden>
+        <h2>الأقسام</h2>
+        <div id="chips" class="actions"></div>
+        <div class="add">
+          <input name="name" required minlength="2" maxlength="60" placeholder="اسم قسم جديد" aria-label="اسم قسم جديد">
+          <button type="submit">إضافة</button>
+        </div>
+      </form>
+
       <div class="filters">
         <input id="search" type="search" placeholder="ابحث بالاسم أو الهاتف">
         <select id="department"><option value="">كل الأقسام</option></select>
@@ -49,6 +56,7 @@
           <option value="new">جديد</option>
           <option value="accepted">مقبول</option>
           <option value="rejected">مرفوض</option>
+          <option value="edit">طلبات التعديل</option>
         </select>
       </div>
 
@@ -57,7 +65,7 @@
       <div class="card table-wrap">
         <table>
           <thead>
-            <tr><th>الاسم</th><th>المواليد</th><th>القسم</th><th>المرحلة</th><th>الهاتف</th><th>التاريخ</th><th>الحالة</th><th></th></tr>
+            <tr><th>الاسم</th><th>المواليد</th><th>القسم</th><th>المرحلة</th><th>الهاتف</th><th>التاريخ</th><th>رمز التعديل</th><th>الحالة</th><th></th></tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>
