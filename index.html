@@ -41,8 +41,17 @@
           <select name="stage" required><option value="">اختر المرحلة</option></select>
         </label>
       </div>
-      <label>رقم الهاتف <small>(اختياري)</small>
-        <input name="phone" type="tel" inputmode="numeric" maxlength="15" pattern="\+?[0-9]{7,14}" placeholder="07XXXXXXXXX" dir="ltr">
+      <label>حالة الطالب
+        <select name="study_type" required><option value="">اختر الحالة</option></select>
+      </label>
+      <label>رقم هاتف الطالب
+        <input name="phone" type="tel" inputmode="numeric" maxlength="15" pattern="\+?[0-9]{7,14}" placeholder="07XXXXXXXXX" dir="ltr" required>
+      </label>
+      <label>رقم ثانٍ للطالب <small>(اختياري)</small>
+        <input name="phone2" type="tel" inputmode="numeric" maxlength="15" pattern="\+?[0-9]{7,14}" placeholder="07XXXXXXXXX" dir="ltr">
+      </label>
+      <label>رقم هاتف ولي الأمر
+        <input name="guardian_phone" type="tel" inputmode="numeric" maxlength="15" pattern="\+?[0-9]{7,14}" placeholder="07XXXXXXXXX" dir="ltr" required>
       </label>
       <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="note">تأكد من بياناتك: التسجيل لمرة واحدة، وأي تعديل بعده يحتاج موافقة المدير.</p>

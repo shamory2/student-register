@@ -4,9 +4,11 @@
   const STATUS = { new: "جديد", accepted: "مقبول", rejected: "مرفوض" };
   let rows = [];
 
-  const FIELDS = { full_name: "الاسم", birth_date: "المواليد", department: "القسم", stage: "المرحلة", phone: "الهاتف" };
+  const FIELDS = { full_name: "الاسم", birth_date: "المواليد", department: "القسم", stage: "المرحلة", study_type: "حالة الطالب",
+    phone: "هاتف الطالب", phone2: "رقم ثانٍ", guardian_phone: "ولي الأمر" };
   let head = false;
   fillSelect($("stage"), cfg.stages);
+  fillSelect($("study_type"), cfg.studyTypes);
   $("login").username.required = true;
   $("login").password.required = true;
 
@@ -18,8 +20,8 @@
   function filtered() {
     const q = $("search").value.trim();
     return rows.filter((r) =>
-      (!q || r.full_name.includes(q) || (r.phone || "").includes(q)) &&
-      ["department", "stage"].every((k) => !$(k).value || r[k] === $(k).value) &&
+      (!q || r.full_name.includes(q) || [r.phone, r.phone2, r.guardian_phone].some((p) => (p || "").includes(q))) &&
+      ["department", "stage", "study_type"].every((k) => !$(k).value || r[k] === $(k).value) &&
       (!$("status").value || ($("status").value === "edit" ? r.pending_edit : r.status === $("status").value)));
   }
 
@@ -43,7 +45,8 @@
     $("empty").hidden = list.length > 0;
     $("rows").replaceChildren(...list.flatMap((r) => {
       const tr = element("tr");
-      for (const value of [r.full_name, r.birth_date, r.department, r.stage, r.phone || "—",
+      for (const value of [r.full_name, r.birth_date, r.department, r.stage, r.study_type || "—",
+        r.phone || "—", r.phone2 || "—", r.guardian_phone || "—",
         new Date(r.created_at).toLocaleDateString("en-CA"), r.edit_code]) tr.append(element("td", value));
 
       const select = element("select", undefined, "pill " + r.status);
@@ -73,7 +76,7 @@
       .map(([k, label]) => `${label}: ${r[k] || "—"} ← ${next[k] || "—"}`);
     const tr = element("tr", undefined, "edit-row");
     const td = element("td");
-    td.colSpan = 9;
+    td.colSpan = 12;
     td.append(element("span", "طلب تعديل — " + (changes.join("، ") || "بدون تغيير")));
     for (const [label, approve] of [["موافقة", true], ["رفض", false]]) {
       const button = element("button", label, approve ? "" : "danger");
@@ -135,9 +138,9 @@
   };
 
   $("export").addEventListener("click", () => {
-    const head = ["الاسم", "المواليد", "القسم", "المرحلة", "الهاتف", "الحالة", "تاريخ الإرسال"];
+    const head = ["الاسم", "المواليد", "القسم", "المرحلة", "حالة الطالب", "هاتف الطالب", "رقم ثانٍ", "ولي الأمر", "القرار", "تاريخ الإرسال"];
     const lines = [head, ...filtered().map((r) =>
-      [r.full_name, r.birth_date, r.department, r.stage, r.phone, STATUS[r.status], r.created_at.slice(0, 10)])];
+      [r.full_name, r.birth_date, r.department, r.stage, r.study_type, r.phone, r.phone2, r.guardian_phone, STATUS[r.status], r.created_at.slice(0, 10)])];
     const blob = new Blob(["﻿" + lines.map((l) => l.map(cell).join(",")).join("\r\n")], { type: "text/csv" });
     const link = element("a");
     link.href = URL.createObjectURL(blob);
@@ -176,7 +179,7 @@
     view();
   });
   $("refresh").addEventListener("click", () => act(async () => {}));
-  for (const id of ["search", "department", "stage", "status"]) $(id).addEventListener("input", render);
+  for (const id of ["search", "department", "stage", "study_type", "status"]) $(id).addEventListener("input", render);
 
   view();
   if (Store.loggedIn()) load();

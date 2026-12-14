@@ -14,14 +14,17 @@
   $("title").textContent = cfg.title;
   $("subtitle").textContent = cfg.subtitle;
   fillSelect(form.stage, cfg.stages);
+  fillSelect(form.study_type, cfg.studyTypes);
   form.birth_date.max = new Date().toISOString().slice(0, 10);
 
   // تحويل الأرقام العربية إلى لاتينية في رقم الهاتف
-  form.phone.addEventListener("input", () => {
-    form.phone.value = form.phone.value
-      .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
-      .replace(/[^\d+]/g, "");
-  });
+  for (const input of form.querySelectorAll('input[type="tel"]')) {
+    input.addEventListener("input", () => {
+      input.value = input.value
+        .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+        .replace(/[^\d+]/g, "");
+    });
+  }
 
   function show(id, message) {
     $(id).textContent = message;
@@ -102,7 +105,7 @@
       newForm();
       editCode = code;
       // القسم المحذوف لا يظهر في القائمة، فيختار الطالب غيره
-      for (const key of ["full_name", "birth_date", "department", "stage", "phone"]) form[key].value = current[key] || "";
+      for (const key of ["full_name", "birth_date", "department", "stage", "study_type", "phone", "phone2", "guardian_phone"]) form[key].value = current[key] || "";
       show("editState", STATES[current.edit_state] || "");
       send.textContent = "إرسال طلب التعديل";
       screen("form");

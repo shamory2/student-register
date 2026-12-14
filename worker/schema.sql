@@ -4,7 +4,10 @@ CREATE TABLE IF NOT EXISTS requests (
   birth_date   TEXT NOT NULL,
   department   TEXT NOT NULL,
   stage        TEXT NOT NULL,
-  phone        TEXT,
+  phone          TEXT,
+  phone2         TEXT,
+  guardian_phone TEXT,
+  study_type     TEXT,
   status       TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'accepted', 'rejected')),
   created_at   TEXT NOT NULL,
   identity     TEXT NOT NULL UNIQUE, -- الاسم الموحّد + المواليد: تسجيل واحد لكل طالب

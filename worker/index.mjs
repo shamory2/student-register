@@ -1,7 +1,7 @@
 // الخادم الوحيد الذي يصل إلى قاعدة البيانات (Cloudflare Worker + D1)
 import "../js/config.js"; // المراحل من مكان واحد
 
-const { stages } = globalThis.APP_CONFIG;
+const { stages, studyTypes } = globalThis.APP_CONFIG;
 const STATUSES = ["new", "accepted", "rejected"];
 const SESSION_HOURS = 8;
 const LIMITS = { submit: 1000, login: 10, edit: 500 }; // لكل عنوان IP في الساعة
@@ -48,17 +48,21 @@ const newCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => 
 const departmentNames = async (db) =>
   (await db.prepare("SELECT name FROM departments ORDER BY rowid").all()).results.map((d) => d.name);
 
+const PHONE = /^\+?[0-9]{7,14}$/;
+
 function validate(data, departments) {
   const row = {
     full_name: clean(data.full_name), birth_date: clean(data.birth_date),
-    department: clean(data.department), stage: clean(data.stage), phone: clean(data.phone) || null,
+    department: clean(data.department), stage: clean(data.stage), study_type: clean(data.study_type),
+    phone: clean(data.phone), phone2: clean(data.phone2) || null, guardian_phone: clean(data.guardian_phone),
   };
   const date = new Date(row.birth_date + "T00:00:00Z");
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(row.birth_date) && !isNaN(date) &&
     date.toISOString().startsWith(row.birth_date) && row.birth_date >= "1960-01-01" && date <= new Date();
   if (row.full_name.length < 6 || row.full_name.length > 80 || /[<>\p{Cc}]/u.test(row.full_name) || !validDate ||
       !departments.includes(row.department) || !stages.includes(row.stage) ||
-      (row.phone && !/^\+?[0-9]{7,14}$/.test(row.phone))) {
+      !studyTypes.includes(row.study_type) || !PHONE.test(row.phone) || !PHONE.test(row.guardian_phone) ||
+      (row.phone2 && !PHONE.test(row.phone2))) {
     throw new HttpError(400, "تأكد من البيانات المدخلة.");
   }
   return row;
@@ -81,7 +85,7 @@ async function route(request, env) {
   const db = env.DB;
 
   if (method === "GET" && pathname === "/api/options") {
-    return [200, { departments: await departmentNames(db), stages }];
+    return [200, { departments: await departmentNames(db), stages, studyTypes }];
   }
 
   if (method === "POST" && pathname === "/api/requests") {
@@ -89,8 +93,8 @@ async function route(request, env) {
     const r = validate(await readJson(request), await departmentNames(db));
     const code = newCode();
     const done = await db.prepare(
-      "INSERT OR IGNORE INTO requests (id, full_name, birth_date, department, stage, phone, created_at, identity, edit_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    ).bind(crypto.randomUUID(), r.full_name, r.birth_date, r.department, r.stage, r.phone, new Date().toISOString(), identity(r), code).run();
+      "INSERT OR IGNORE INTO requests (id, full_name, birth_date, department, stage, study_type, phone, phone2, guardian_phone, created_at, identity, edit_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind(crypto.randomUUID(), r.full_name, r.birth_date, r.department, r.stage, r.study_type, r.phone, r.phone2, r.guardian_phone, new Date().toISOString(), identity(r), code).run();
     if (!done.meta.changes) throw new HttpError(409, "أنت مسجّل مسبقاً. للتعديل استعمل رمز التعديل أو راجع الإدارة.");
     return [201, { code }];
   }
@@ -101,7 +105,7 @@ async function route(request, env) {
     const data = await readJson(request);
     const code = clean(data.code).toUpperCase();
     const row = await db.prepare(
-      "SELECT id, full_name, birth_date, department, stage, phone, status, edit_state FROM requests WHERE edit_code = ?",
+      "SELECT id, full_name, birth_date, department, stage, study_type, phone, phone2, guardian_phone, status, edit_state FROM requests WHERE edit_code = ?",
     ).bind(code).first();
     if (!row) throw new HttpError(404, "رمز التعديل غير صحيح");
     const { id, ...current } = row;
@@ -162,8 +166,8 @@ async function route(request, env) {
     const n = JSON.parse(row.pending_edit);
     try {
       await db.prepare(
-        "UPDATE requests SET full_name = ?, birth_date = ?, department = ?, stage = ?, phone = ?, identity = ?, pending_edit = NULL, edit_state = 'approved' WHERE id = ?",
-      ).bind(n.full_name, n.birth_date, n.department, n.stage, n.phone, identity(n), editId).run();
+        "UPDATE requests SET full_name = ?, birth_date = ?, department = ?, stage = ?, study_type = ?, phone = ?, phone2 = ?, guardian_phone = ?, identity = ?, pending_edit = NULL, edit_state = 'approved' WHERE id = ?",
+      ).bind(n.full_name, n.birth_date, n.department, n.stage, n.study_type, n.phone, n.phone2, n.guardian_phone, identity(n), editId).run();
     } catch (err) {
       if (String(err.message).includes("UNIQUE")) throw new HttpError(409, "يوجد طالب آخر مسجّل بهذا الاسم والمواليد");
       throw err;
