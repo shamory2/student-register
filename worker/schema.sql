@@ -1,0 +1,32 @@
+CREATE TABLE IF NOT EXISTS requests (
+  id         TEXT PRIMARY KEY,
+  full_name  TEXT NOT NULL,
+  birth_date TEXT NOT NULL,
+  department TEXT NOT NULL,
+  stage      TEXT NOT NULL,
+  phone      TEXT,
+  status     TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'accepted', 'rejected')),
+  created_at TEXT NOT NULL,
+  UNIQUE (full_name, birth_date, department, stage)
+);
+
+-- department فارغ = مدير عام يرى كل الأقسام
+CREATE TABLE IF NOT EXISTS admins (
+  id         INTEGER PRIMARY KEY,
+  name       TEXT NOT NULL UNIQUE,
+  code_hash  TEXT NOT NULL,
+  department TEXT
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  admin_id   INTEGER NOT NULL REFERENCES admins (id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+
+-- عدّاد الحد من المحاولات
+CREATE TABLE IF NOT EXISTS hits (
+  key        TEXT PRIMARY KEY,
+  count      INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);

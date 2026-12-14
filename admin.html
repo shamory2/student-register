@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://student-register.alshammareymoha.workers.dev">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>لوحة الإدارة</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <main class="shell">
+    <p id="demo" class="banner" hidden>وضع تجريبي: لا توجد حماية، والبيانات في هذا المتصفح فقط.</p>
+
+    <form id="login" class="card narrow" hidden>
+      <h1>لوحة الإدارة</h1>
+      <div id="credentials">
+        <label>اسم المستخدم
+          <input name="username" autocomplete="username">
+        </label>
+        <label>رمز الدخول
+          <input name="password" type="password" autocomplete="current-password" dir="ltr">
+        </label>
+      </div>
+      <p id="loginError" class="error" role="alert" hidden></p>
+      <button class="primary" type="submit">دخول</button>
+    </form>
+
+    <section id="panel" hidden>
+      <header class="bar">
+        <h1>طلبات التسجيل</h1>
+        <div class="actions">
+          <button id="refresh" class="ghost" type="button">تحديث</button>
+          <button id="export" class="ghost" type="button">تصدير Excel (CSV)</button>
+          <button id="logout" class="ghost" type="button">خروج</button>
+        </div>
+      </header>
+
+      <div id="stats" class="stats"></div>
+
+      <div class="filters">
+        <input id="search" type="search" placeholder="ابحث بالاسم أو الهاتف">
+        <select id="department"><option value="">كل الأقسام</option></select>
+        <select id="stage"><option value="">كل المراحل</option></select>
+        <select id="status">
+          <option value="">كل الحالات</option>
+          <option value="new">جديد</option>
+          <option value="accepted">مقبول</option>
+          <option value="rejected">مرفوض</option>
+        </select>
+      </div>
+
+      <p id="message" class="error" role="alert" hidden></p>
+
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr><th>الاسم</th><th>المواليد</th><th>القسم</th><th>المرحلة</th><th>الهاتف</th><th>التاريخ</th><th>الحالة</th><th></th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="empty" class="center note" hidden>لا توجد طلبات.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+name = "student-register"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+# رابط موقعك على GitHub بدون مسار وبدون / في الآخر
+ALLOWED_ORIGIN = "https://shamory2.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "students"
+database_id = "4d7958b4-5af5-4c86-add1-45b17c76c4c5"

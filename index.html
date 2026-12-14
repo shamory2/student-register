@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://student-register.alshammareymoha.workers.dev">
+  <meta name="referrer" content="no-referrer">
+  <title>تسجيل الطلبة</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <main class="shell narrow">
+    <p id="demo" class="banner" hidden>وضع تجريبي: الطلبات تُحفظ في هذا المتصفح فقط ولا تصل إلى أحد.</p>
+
+    <header class="hero">
+      <span class="badge">🎓</span>
+      <h1 id="title"></h1>
+      <p id="subtitle"></p>
+    </header>
+
+    <form id="form" class="card">
+      <label>الاسم الرباعي
+        <input name="full_name" required minlength="6" maxlength="80" autocomplete="name" placeholder="اكتب اسمك الكامل">
+      </label>
+      <label>المواليد
+        <input name="birth_date" type="date" required min="1960-01-01">
+      </label>
+      <div class="row">
+        <label>القسم
+          <select name="department" required><option value="">اختر القسم</option></select>
+        </label>
+        <label>المرحلة
+          <select name="stage" required><option value="">اختر المرحلة</option></select>
+        </label>
+      </div>
+      <label>رقم الهاتف <small>(اختياري)</small>
+        <input name="phone" type="tel" inputmode="numeric" maxlength="15" pattern="\+?[0-9]{7,14}" placeholder="07XXXXXXXXX" dir="ltr">
+      </label>
+      <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="note">تُستخدم بياناتك لغرض التسجيل فقط ولا يطّلع عليها غير الإدارة.</p>
+      <p id="error" class="error" role="alert" hidden></p>
+      <button class="primary" type="submit">إرسال الطلب</button>
+    </form>
+
+    <section id="done" class="card center" hidden>
+      <span class="check">✓</span>
+      <h2>تم استلام طلبك</h2>
+      <p>ستراجع الإدارة بياناتك.</p>
+      <button id="again" class="ghost" type="button">تسجيل طالب آخر</button>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/register.js"></script>
+</body>
+</html>
